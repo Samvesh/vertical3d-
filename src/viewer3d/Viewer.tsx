@@ -11,7 +11,7 @@ export function Viewer({ textures, onUvLayout, onSplit }: Props) {
   const size = useConfigStore((state) => String(state.config.options.size))
   const url = canopy.models?.[size] ?? canopy.modelUrl
   const debugSections = new URLSearchParams(window.location.search).get('debug') === 'sections'
-  return <div className="viewer"><Canvas camera={{ position: [3, 2.2, 3], fov: 45 }}><color attach="background" args={['#e9edf2']} /><ambientLight intensity={0.6} /><Suspense fallback={<Html center>Loading {size} model…</Html>}><CanopyModel key={url} url={url} textures={textures} debugSections={debugSections} onUvLayout={onUvLayout} onSplit={onSplit} />{!debugSections && <Environment preset="city" />}</Suspense><OrbitControls makeDefault /></Canvas></div>
+  return <div className="viewer"><Canvas camera={{ position: [3, 2.2, 3], fov: 45 }} gl={{ preserveDrawingBuffer: true }}><color attach="background" args={['#e9edf2']} /><ambientLight intensity={0.32} /><Suspense fallback={<Html center>Loading {size} model…</Html>}><CanopyModel key={url} url={url} textures={textures} debugSections={debugSections} onUvLayout={onUvLayout} onSplit={onSplit} />{!debugSections && <Environment preset="city" environmentIntensity={0.38} />}</Suspense><OrbitControls makeDefault /></Canvas></div>
 }
 function CanopyModel({ url, textures, debugSections, onUvLayout, onSplit }: Props & { url: string; debugSections: boolean }) {
   const gltf = useGLTF(url), config = useConfigStore((state) => state.config), selectSection = useConfigStore((state) => state.selectSection)
@@ -57,7 +57,7 @@ function CanopyModel({ url, textures, debugSections, onUvLayout, onSplit }: Prop
       }
       material.color.set(design.color)
       const source = textures[sectionId]
-      if (source) { const old = material.map; const texture = old instanceof THREE.CanvasTexture && old.image === source ? old : new THREE.CanvasTexture(source); if (texture !== old) old?.dispose(); texture.colorSpace = THREE.SRGBColorSpace; texture.flipY = true; texture.wrapS = THREE.ClampToEdgeWrapping; texture.wrapT = THREE.ClampToEdgeWrapping; texture.repeat.set(1, 1); texture.needsUpdate = true; material.map = texture; material.needsUpdate = true }
+      if (source) { const old = material.map; const texture = old instanceof THREE.CanvasTexture && old.image === source ? old : new THREE.CanvasTexture(source); if (texture !== old) old?.dispose(); texture.colorSpace = THREE.SRGBColorSpace; texture.flipY = false; texture.wrapS = THREE.ClampToEdgeWrapping; texture.wrapT = THREE.ClampToEdgeWrapping; texture.repeat.set(1, 1); texture.needsUpdate = true; material.map = texture; material.needsUpdate = true }
     })
   }, [scene, config, textures, debugSections])
   useEffect(() => {

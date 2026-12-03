@@ -21,13 +21,15 @@ export default function App() {
   const [splitCounts, setSplitCounts] = useState<Record<string, number>>({})
   const [price, setPrice] = useState<PriceBreakdown | null>(null), [priceError, setPriceError] = useState<string | null>(null), [pricing, setPricing] = useState(true), [cartMessage, setCartMessage] = useState<string | null>(null)
   const configurationId = useMemo(() => crypto.randomUUID(), [])
+  const embedded = new URLSearchParams(window.location.search).get('embed') === '1' || window.parent !== window
   const onCanvasReady = useCallback((sectionId: string, canvas: HTMLCanvasElement) => setTextures((current) => current[sectionId] === canvas ? current : { ...current, [sectionId]: canvas }), [])
   const onUvLayout = useCallback((sectionId: string, triangles: UvTriangle[]) => setUvLayouts((current) => ({ ...current, [sectionId]: triangles })), [])
   const onSplit = useCallback((counts: Record<string, number>) => setSplitCounts(counts), [])
   useEffect(() => { const timer = window.setTimeout(() => { setPricing(true); pricingService.quote(config).then(setPrice).catch((error: Error) => setPriceError(error.message)).finally(() => setPricing(false)) }, 300); return () => window.clearTimeout(timer) }, [config])
+  useEffect(() => { if (!embedded) return; const notify = () => window.parent.postMessage({ type: 'configurator:resize', height: Math.ceil(document.documentElement.scrollHeight) }, '*'); const observer = new ResizeObserver(notify); observer.observe(document.documentElement); notify(); return () => observer.disconnect() }, [embedded])
   const downloadPdf = async () => { if (!price) return; const viewer = document.querySelector('.viewer canvas') as HTMLCanvasElement | null; const blob = await createProductionPdf(config, configurationId, price, textures, viewer ?? undefined); const url = URL.createObjectURL(blob), anchor = document.createElement('a'); anchor.href = url; anchor.download = `canopy-${configurationId}.pdf`; anchor.click(); URL.revokeObjectURL(url) }
   const addToCart = async () => { if (!price) return; const blob = await createProductionPdf(config, configurationId, price, textures, document.querySelector('.viewer canvas') as HTMLCanvasElement); const pdfUrl = URL.createObjectURL(blob); const previewImage = (document.querySelector('.viewer canvas') as HTMLCanvasElement | null)?.toDataURL('image/png'); await mockShopifyService.addToCart(config, price, { configurationId, previewImage, pdfUrl }); setCartMessage('Cart line sent to host page.') }
-  return <main className="app-shell">
+  return <main className={`app-shell${embedded ? ' embedded' : ''}`}>
     <header><div><span className="eyebrow">PHASE 1</span><h1>{canopy.label}</h1></div><p>Design each printable panel and preview it live in 3D.</p></header>
     <div className="pickers"><nav aria-label="Canopy sections" className="section-picker">{canopy.sections.map((section) => <button key={section.id} className={selected === section.id ? 'active' : ''} onClick={() => select(section.id)}>{section.label}</button>)}</nav><label className="size-picker">Tent size <select value={size} onChange={(event) => setOption('size', event.target.value)}>{canopy.options.size.values.map((value) => <option key={value}>{value}</option>)}</select></label></div>
     <div className="workspace">
