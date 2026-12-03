@@ -1,5 +1,7 @@
 # Canopy configurator
 
+Production: https://vertical3d-six.vercel.app
+
 React configurator for a confidential canopy product family. **3D models are confidential and must not be redistributed.**
 
 ## Stack
