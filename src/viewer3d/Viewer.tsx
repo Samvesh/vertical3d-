@@ -1,5 +1,5 @@
 import { Environment, Html, OrbitControls, useGLTF } from '@react-three/drei'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { canopy } from '../products/canopy'
@@ -11,7 +11,8 @@ export function Viewer({ textures, onUvLayout, onSplit }: Props) {
   const size = useConfigStore((state) => String(state.config.options.size))
   const url = canopy.models?.[size] ?? canopy.modelUrl
   const debugSections = new URLSearchParams(window.location.search).get('debug') === 'sections'
-  return <div className="viewer"><Canvas camera={{ position: [3, 2.2, 3], fov: 45 }} gl={{ preserveDrawingBuffer: true }}><color attach="background" args={['#e9edf2']} /><ambientLight intensity={0.32} /><Suspense fallback={<Html center>Loading {size} model…</Html>}><CanopyModel key={url} url={url} textures={textures} debugSections={debugSections} onUvLayout={onUvLayout} onSplit={onSplit} />{!debugSections && <Environment preset="city" environmentIntensity={0.38} />}</Suspense><OrbitControls makeDefault /></Canvas></div>
+  const dpr = window.matchMedia('(max-width: 800px)').matches ? 1.5 : 2
+  return <div className="viewer"><Canvas dpr={[1, dpr]} camera={{ position: [3, 2.2, 3], fov: 45 }} gl={{ preserveDrawingBuffer: true }}><color attach="background" args={['#e9edf2']} /><ambientLight intensity={0.32} /><Suspense fallback={<Html center>Loading {size} model…</Html>}><CanopyModel key={url} url={url} textures={textures} debugSections={debugSections} onUvLayout={onUvLayout} onSplit={onSplit} />{!debugSections && <Environment preset="city" environmentIntensity={0.38} />}</Suspense><OrbitControls makeDefault /></Canvas></div>
 }
 function CanopyModel({ url, textures, debugSections, onUvLayout, onSplit }: Props & { url: string; debugSections: boolean }) {
   const gltf = useGLTF(url), config = useConfigStore((state) => state.config), selectSection = useConfigStore((state) => state.selectSection)
@@ -41,7 +42,7 @@ function CanopyModel({ url, textures, debugSections, onUvLayout, onSplit }: Prop
     clone.userData.faceCounts = faceCounts
     return clone
   }, [gltf.scene])
-  useFrame(() => { scene.traverse((node) => { if (node instanceof THREE.Mesh) { const material = node.material as THREE.MeshStandardMaterial; if (material.map) material.map.needsUpdate = true } }) })
+  useEffect(() => () => { scene.traverse((node) => { if (!(node instanceof THREE.Mesh)) return; node.geometry.dispose(); const materials = Array.isArray(node.material) ? node.material : [node.material]; materials.forEach((material) => { const standard = material as THREE.MeshStandardMaterial; standard.map?.dispose(); material.dispose() }) }) }, [scene])
   useEffect(() => {
     scene.traverse((node) => {
       if (!(node instanceof THREE.Mesh)) return
@@ -67,4 +68,3 @@ function CanopyModel({ url, textures, debugSections, onUvLayout, onSplit }: Prop
   }, [scene, onUvLayout, onSplit])
   return <primitive object={scene} onClick={(event: { stopPropagation: () => void; object: THREE.Object3D }) => { const sectionId = event.object.userData.sectionId; if (sectionId) { event.stopPropagation(); selectSection(sectionId) } }} />
 }
-Object.values(canopy.models ?? { default: canopy.modelUrl }).forEach((url) => useGLTF.preload(url))

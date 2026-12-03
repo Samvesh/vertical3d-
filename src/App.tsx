@@ -22,7 +22,8 @@ export default function App() {
   const [price, setPrice] = useState<PriceBreakdown | null>(null), [priceError, setPriceError] = useState<string | null>(null), [pricing, setPricing] = useState(true), [cartMessage, setCartMessage] = useState<string | null>(null)
   const configurationId = useMemo(() => crypto.randomUUID(), [])
   const embedded = new URLSearchParams(window.location.search).get('embed') === '1' || window.parent !== window
-  const onCanvasReady = useCallback((sectionId: string, canvas: HTMLCanvasElement) => setTextures((current) => current[sectionId] === canvas ? current : { ...current, [sectionId]: canvas }), [])
+  // The canvas object is deliberately reused; a shallow map update signals Three to set texture.needsUpdate.
+  const onCanvasReady = useCallback((sectionId: string, canvas: HTMLCanvasElement) => setTextures((current) => ({ ...current, [sectionId]: canvas })), [])
   const onUvLayout = useCallback((sectionId: string, triangles: UvTriangle[]) => setUvLayouts((current) => ({ ...current, [sectionId]: triangles })), [])
   const onSplit = useCallback((counts: Record<string, number>) => setSplitCounts(counts), [])
   useEffect(() => { const timer = window.setTimeout(() => { setPricing(true); pricingService.quote(config).then(setPrice).catch((error: Error) => setPriceError(error.message)).finally(() => setPricing(false)) }, 300); return () => window.clearTimeout(timer) }, [config])
