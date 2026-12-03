@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "inspect:glb": "node scripts/inspect-glb.mjs",
-    "test:smoke": "node scripts/smoke-test.mjs"
+    "test:smoke": "node scripts/smoke-test.mjs",
+    "test:price": "tsx scripts/test-price.mts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.6",
@@ -28,6 +29,7 @@
     "@types/three": "^0.179.0",
     "@vitejs/plugin-react": "^5.0.2",
     "playwright": "^1.65.2",
+    "tsx": "^4.21.0",
     "typescript": "~5.9.2",
     "vite": "^7.1.3"
   }
