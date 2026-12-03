@@ -16,10 +16,19 @@ export const canopy: ProductDefinition = {
     { id: 'roof', label: 'Roof', meshNames: ['fabric'], materialNames: ['fabric_Mat'], splitRule: { normalY: 'greaterOrEqual', threshold: 0.5, fallback: true }, textureSize: { width: 1024, height: 1024 } },
     { id: 'valance', label: 'Valance', meshNames: ['fabric'], materialNames: ['fabric_Mat'], splitRule: { normalY: 'lessThanAbs', threshold: 0.5 }, textureSize: { width: 1024, height: 1024 } },
   ],
-  options: { size: { label: 'Size', values: ['5.5 m', '6.5 m', '8 m'] }, frame: { label: 'Frame', values: ['aluminium', 'steel'] } },
+  options: { size: { label: 'Size', values: ['5.5 m', '6.5 m', '8 m'] }, frame: { label: 'Frame', values: ['aluminium', 'steel', 'black'] } },
   textureAreas: { roof: 'top', valance: 'side' },
   pricingRuleIds: [],
 }
+
+export const canopyPricing = {
+  currency: 'USD',
+  variants: { '5.5 m': { basePrice: 599, variantId: 'tent-5-5' }, '6.5 m': { basePrice: 699, variantId: 'tent-6-5' }, '8 m': { basePrice: 849, variantId: 'tent-8' } },
+  textElementFee: 12,
+  imageUploadFee: 25,
+  printedSectionFee: 35,
+  frameColorFees: { aluminium: 0, steel: 20, black: 35 },
+} as const
 
 export const initialCanopyConfig: ConfigSchema = {
   productId: canopy.id,

@@ -1,5 +1,8 @@
-import { lazy, Suspense, useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import type { UvTriangle } from './viewer3d/splitGeometry'
+import { pricingService, type PriceBreakdown } from './services/pricingService'
+import { mockShopifyService } from './services/shopifyService'
+import { createProductionPdf } from './services/pdfService'
 import { canopy } from './products/canopy'
 import { useConfigStore } from './core/store'
 import './app.css'
@@ -12,12 +15,18 @@ export default function App() {
   const select = useConfigStore((state) => state.selectSection)
   const size = useConfigStore((state) => String(state.config.options.size))
   const setOption = useConfigStore((state) => state.setOption)
+  const config = useConfigStore((state) => state.config)
   const [textures, setTextures] = useState<Record<string, HTMLCanvasElement>>({})
   const [uvLayouts, setUvLayouts] = useState<Record<string, UvTriangle[]>>({})
   const [splitCounts, setSplitCounts] = useState<Record<string, number>>({})
+  const [price, setPrice] = useState<PriceBreakdown | null>(null), [priceError, setPriceError] = useState<string | null>(null), [pricing, setPricing] = useState(true), [cartMessage, setCartMessage] = useState<string | null>(null)
+  const configurationId = useMemo(() => crypto.randomUUID(), [])
   const onCanvasReady = useCallback((sectionId: string, canvas: HTMLCanvasElement) => setTextures((current) => current[sectionId] === canvas ? current : { ...current, [sectionId]: canvas }), [])
   const onUvLayout = useCallback((sectionId: string, triangles: UvTriangle[]) => setUvLayouts((current) => ({ ...current, [sectionId]: triangles })), [])
   const onSplit = useCallback((counts: Record<string, number>) => setSplitCounts(counts), [])
+  useEffect(() => { const timer = window.setTimeout(() => { setPricing(true); pricingService.quote(config).then(setPrice).catch((error: Error) => setPriceError(error.message)).finally(() => setPricing(false)) }, 300); return () => window.clearTimeout(timer) }, [config])
+  const downloadPdf = async () => { if (!price) return; const viewer = document.querySelector('.viewer canvas') as HTMLCanvasElement | null; const blob = await createProductionPdf(config, configurationId, price, textures, viewer ?? undefined); const url = URL.createObjectURL(blob), anchor = document.createElement('a'); anchor.href = url; anchor.download = `canopy-${configurationId}.pdf`; anchor.click(); URL.revokeObjectURL(url) }
+  const addToCart = async () => { if (!price) return; const blob = await createProductionPdf(config, configurationId, price, textures, document.querySelector('.viewer canvas') as HTMLCanvasElement); const pdfUrl = URL.createObjectURL(blob); const previewImage = (document.querySelector('.viewer canvas') as HTMLCanvasElement | null)?.toDataURL('image/png'); await mockShopifyService.addToCart(config, price, { configurationId, previewImage, pdfUrl }); setCartMessage('Cart line sent to host page.') }
   return <main className="app-shell">
     <header><div><span className="eyebrow">PHASE 1</span><h1>{canopy.label}</h1></div><p>Design each printable panel and preview it live in 3D.</p></header>
     <div className="pickers"><nav aria-label="Canopy sections" className="section-picker">{canopy.sections.map((section) => <button key={section.id} className={selected === section.id ? 'active' : ''} onClick={() => select(section.id)}>{section.label}</button>)}</nav><label className="size-picker">Tent size <select value={size} onChange={(event) => setOption('size', event.target.value)}>{canopy.options.size.values.map((value) => <option key={value}>{value}</option>)}</select></label></div>
@@ -25,5 +34,6 @@ export default function App() {
       <Suspense fallback={<div className="loading">Preparing 3D viewer…</div>}><Viewer textures={textures} onUvLayout={onUvLayout} onSplit={onSplit} /></Suspense>
       <Suspense fallback={<div className="loading">Preparing editor…</div>}><DesignEditor sectionId={selected} onCanvasReady={onCanvasReady} uvTriangles={uvLayouts[selected] ?? []} /></Suspense>
     </div>
+    <aside className="checkout-panel"><h2>Price</h2>{pricing && <p>Calculating…</p>}{priceError && <p role="alert">{priceError}</p>}{price && <><p className="price">{price.currency} {price.total.toFixed(2)}</p><p>Base: {price.basePrice.toFixed(2)}</p><p>Options: {price.optionsPrice.toFixed(2)}</p>{price.customizationFees.map((fee) => <p key={fee.label}>{fee.label}: {fee.amount.toFixed(2)}</p>)}<button onClick={downloadPdf}>Download production PDF</button><button className="cart-button" onClick={addToCart}>Add to cart — {price.currency} {price.total.toFixed(2)}</button>{cartMessage && <p>{cartMessage}</p>}</>}</aside>
   </main>
 }
